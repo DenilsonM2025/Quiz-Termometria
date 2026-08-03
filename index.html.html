@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz de Termometria — Jogo de Equipes</title>
+<!--
+  QUIZ DE TERMOMETRIA — PRODUTO EDUCACIONAL (MNPEF)
+  Autor: Denilson Ribeiro Martins
+  Como usar: abra este arquivo em qualquer navegador (funciona sem internet).
+  Projete para a turma, cadastre as equipes e conduza o jogo.
+  Para EDITAR AS QUESTÕES, procure abaixo por "BANCO DE QUESTÕES".
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B1220; --panel:#141E32; --panel-2:#1B2740; --line:#2A3A5C;
+    --ink:#F2F6FC; --dim:#8FA3BF;
+    --cold:#3BB3FF; --warm:#FFB020; --hot:#FF4E3A; --ok:#39D98A;
+    --mercury:linear-gradient(180deg,#FF4E3A 0%,#FFB020 55%,#3BB3FF 100%);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(1200px 700px at 75% -10%, #16233E 0%, var(--bg) 55%);
+    color:var(--ink); font-family:"Archivo",system-ui,Segoe UI,Arial,sans-serif;
+    min-height:100vh; overflow-x:hidden;
+  }
+  h1,h2,.display{font-family:"Archivo Black","Archivo",system-ui,sans-serif;letter-spacing:.5px}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:14px;color:var(--ink)}
+  button:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+  .screen{display:none;min-height:100vh;padding:28px clamp(16px,4vw,56px)}
+  .screen.active{display:flex;flex-direction:column}
+
+  /* ---------- TELA INICIAL ---------- */
+  #setup{align-items:center;justify-content:center;gap:26px;text-align:center}
+  .hero-therm{display:flex;align-items:flex-end;justify-content:center;gap:10px;height:120px}
+  .hero-therm .t{width:16px;border-radius:10px 10px 0 0;background:var(--mercury);position:relative;animation:rise 1.2s ease-out both}
+  .hero-therm .t::after{content:"";position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;background:var(--hot)}
+  .hero-therm .t:nth-child(1){height:55%;animation-delay:.1s}
+  .hero-therm .t:nth-child(2){height:90%;animation-delay:.25s}
+  .hero-therm .t:nth-child(3){height:70%;animation-delay:.4s}
+  @keyframes rise{from{height:8%}}
+  #setup h1{font-size:clamp(34px,6vw,64px);line-height:1.02}
+  #setup h1 span{background:linear-gradient(90deg,var(--cold),var(--warm) 55%,var(--hot));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--dim);font-size:clamp(15px,1.6vw,19px);max-width:640px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;max-width:680px;width:100%}
+  .card h2{font-size:18px;margin-bottom:14px;text-align:left}
+  .team-row{display:flex;gap:10px;margin-bottom:14px}
+  .team-row input{flex:1;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);font-size:16px}
+  .team-row input:focus{outline:2px solid var(--cold)}
+  .chiplist{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-start;min-height:44px}
+  .chip{display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:8px 8px 8px 14px;font-weight:700}
+  .chip i{width:14px;height:14px;border-radius:50%;display:inline-block}
+  .chip button{background:transparent;color:var(--dim);font-size:16px;padding:2px 8px;border-radius:999px}
+  .chip button:hover{color:var(--hot)}
+  .opts-line{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap;text-align:left}
+  .opts-line label{color:var(--dim);font-size:15px}
+  select{background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:15px}
+  .btn-primary{background:linear-gradient(90deg,var(--warm),var(--hot));color:#1A0E08;font-weight:800;font-size:clamp(17px,2vw,21px);padding:16px 34px;border-radius:16px;transition:transform .12s}
+  .btn-primary:hover{transform:translateY(-2px)}
+  .btn-primary:disabled{filter:grayscale(.8);opacity:.5;cursor:not-allowed;transform:none}
+  .btn-ghost{background:var(--panel-2);border:1px solid var(--line);padding:10px 18px;font-size:15px}
+  .btn-add{background:var(--cold);color:#04263B;font-weight:800;padding:12px 18px}
+
+  /* ---------- TELA DO JOGO ---------- */
+  #game{gap:18px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .qtag{color:var(--dim);font-weight:700;font-size:clamp(14px,1.5vw,18px);letter-spacing:2px;text-transform:uppercase}
+  .qtag b{color:var(--ink)}
+  .timer{position:relative;width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--cold) 100%, var(--panel-2) 0);flex:none}
+  .timer::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--panel)}
+  .timer span{position:relative;font-family:"Archivo Black";font-size:26px;font-variant-numeric:tabular-nums}
+  .timer.hurry span{color:var(--hot);animation:pulse .5s infinite alternate}
+  @keyframes pulse{to{transform:scale(1.15)}}
+  .main{display:flex;gap:22px;flex:1;align-items:stretch}
+  .qcol{flex:1;display:flex;flex-direction:column;gap:16px;min-width:0}
+  .qtext{font-size:clamp(20px,2.6vw,34px);line-height:1.25;font-weight:700;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.4vw,28px)}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:760px){.options{grid-template-columns:1fr}.main{flex-direction:column}}
+  .opt{display:flex;align-items:center;gap:14px;text-align:left;background:var(--panel-2);border:1px solid var(--line);border-radius:16px;padding:16px;font-size:clamp(16px,1.9vw,22px);font-weight:500;transition:transform .1s,background .2s,border-color .2s}
+  .opt:hover{transform:translateY(-2px);border-color:var(--cold)}
+  .opt .letter{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-family:"Archivo Black";font-size:20px;background:var(--panel);border:1px solid var(--line)}
+  .opt.correct{background:rgba(57,217,138,.14);border-color:var(--ok)}
+  .opt.correct .letter{background:var(--ok);color:#062B18;border-color:var(--ok)}
+  .opt.faded{opacity:.35}
+  .explain{display:none;background:rgba(59,179,255,.08);border:1px dashed var(--cold);border-radius:14px;padding:14px 16px;color:var(--ink);font-size:clamp(14px,1.6vw,18px)}
+  .explain b{color:var(--cold)}
+  .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .btn-reveal{background:linear-gradient(90deg,var(--warm),var(--hot));color:#1A0E08;font-weight:800;font-size:17px;padding:14px 24px}
+  .btn-next{background:var(--cold);color:#04263B;font-weight:800;font-size:17px;padding:14px 24px;display:none}
+  .award-panel{display:none;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .award-panel p{color:var(--dim);font-size:15px}
+  .award-list{display:flex;flex-wrap:wrap;gap:10px}
+  .award{display:flex;align-items:center;gap:10px;background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:10px 16px;font-weight:700;font-size:16px}
+  .award i{width:12px;height:12px;border-radius:50%}
+  .award.on{border-color:var(--ok);background:rgba(57,217,138,.15)}
+  .award.on::after{content:"✓ +10";color:var(--ok);font-family:"Archivo Black";margin-left:4px}
+
+  /* Placar-termômetro */
+  .board{width:min(300px,34vw);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+  @media (max-width:760px){.board{width:100%}}
+  .board h2{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--dim)}
+  .therms{flex:1;display:flex;align-items:flex-end;justify-content:space-around;gap:8px;min-height:220px;padding-bottom:34px}
+  .tm{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;max-width:64px}
+  .tm .score{font-family:"Archivo Black";font-size:18px;font-variant-numeric:tabular-nums}
+  .tm .tube{width:18px;height:170px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;position:relative;overflow:visible}
+  .tm .fill{position:absolute;left:2px;right:2px;bottom:2px;border-radius:8px;background:var(--mercury);background-size:100% 170px;background-position:bottom;height:4px;transition:height .8s cubic-bezier(.2,.8,.2,1)}
+  .tm .bulb{width:30px;height:30px;border-radius:50%;margin-top:-8px;border:2px solid var(--bg);z-index:1}
+  .tm .name{font-size:12px;font-weight:700;color:var(--dim);text-align:center;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mute{background:transparent;border:1px solid var(--line);border-radius:10px;color:var(--dim);padding:8px 12px;font-size:14px}
+
+  /* ---------- PÓDIO ---------- */
+  #final{align-items:center;justify-content:center;gap:26px;text-align:center}
+  #final h1{font-size:clamp(30px,5vw,54px)}
+  .podium{display:flex;align-items:flex-end;gap:26px;margin-top:8px}
+  .pod{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .pod .tube{width:34px;background:var(--panel-2);border:1px solid var(--line);border-radius:14px;position:relative;overflow:visible}
+  .pod .fill{position:absolute;left:3px;right:3px;bottom:3px;border-radius:11px;background:var(--mercury);background-size:100% 260px;background-position:bottom;height:6px;transition:height 1.4s cubic-bezier(.2,.8,.2,1)}
+  .pod .bulb{width:52px;height:52px;border-radius:50%;margin-top:-12px;border:3px solid var(--bg);display:grid;place-items:center;font-family:"Archivo Black";color:#0B1220}
+  .pod .pname{font-weight:800;font-size:18px}
+  .pod .pscore{color:var(--dim);font-variant-numeric:tabular-nums}
+  .medal{font-size:30px}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ TELA 1: CONFIGURAÇÃO ============ -->
+<section class="screen active" id="setup">
+  <div class="hero-therm" aria-hidden="true"><div class="t"></div><div class="t"></div><div class="t"></div></div>
+  <h1>QUIZ DE <span>TERMOMETRIA</span></h1>
+  <p class="sub">Jogo de perguntas por equipes: temperatura, escalas termométricas, calor e equilíbrio térmico. Cadastre as equipes, projete para a turma e bom jogo!</p>
+  <div class="card">
+    <h2>Equipes (2 a 8)</h2>
+    <div class="team-row">
+      <input id="teamName" type="text" maxlength="18" placeholder="Nome da equipe (ex.: Os Kelvin)" aria-label="Nome da equipe">
+      <button class="btn-add" id="addTeam">Adicionar</button>
+    </div>
+    <div class="chiplist" id="chiplist" aria-live="polite"></div>
+    <div class="opts-line">
+      <label for="qtime">Tempo por questão:</label>
+      <select id="qtime">
+        <option value="20">20 s</option>
+        <option value="30" selected>30 s</option>
+        <option value="45">45 s</option>
+        <option value="60">60 s</option>
+      </select>
+      <button class="mute" id="muteBtn" aria-pressed="false">🔊 Som ligado</button>
+    </div>
+  </div>
+  <button class="btn-primary" id="startBtn" disabled>Iniciar o jogo</button>
+</section>
+
+<!-- ============ TELA 2: JOGO ============ -->
+<section class="screen" id="game">
+  <div class="topbar">
+    <div class="qtag">Questão <b id="qNum">1</b> / <span id="qTotal">15</span></div>
+    <div class="timer" id="timerRing"><span id="timerText">30</span></div>
+  </div>
+  <div class="main">
+    <div class="qcol">
+      <div class="qtext" id="qText"></div>
+      <div class="options" id="optBox"></div>
+      <div class="explain" id="explainBox"></div>
+      <div class="award-panel" id="awardPanel">
+        <p>Toque nas equipes que acertaram (+10 pontos cada):</p>
+        <div class="award-list" id="awardList"></div>
+      </div>
+      <div class="controls">
+        <button class="btn-reveal" id="revealBtn">Revelar resposta</button>
+        <button class="btn-next" id="nextBtn">Próxima questão →</button>
+      </div>
+    </div>
+    <aside class="board">
+      <h2>Placar</h2>
+      <div class="therms" id="therms"></div>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ TELA 3: PÓDIO ============ -->
+<section class="screen" id="final">
+  <h1 id="finalTitle">🏆 Fim de jogo!</h1>
+  <div class="podium" id="podium"></div>
+  <div id="fullRank" class="sub"></div>
+  <button class="btn-primary" id="againBtn">Jogar novamente</button>
+</section>
+
+<script>
+/* =====================================================================
+   BANCO DE QUESTÕES — edite aqui para adaptar o quiz à sua turma.
+   Cada questão tem: texto (q), alternativas (opts), índice da correta
+   (answer, começando em 0) e uma explicação curta (why).
+   ===================================================================== */
+const QUESTIONS = [
+  { q:"Calor é:",
+    opts:["Uma função da temperatura do corpo.",
+          "Energia em trânsito entre dois corpos, motivada por uma diferença de temperatura.",
+          "A variação de temperatura de um corpo.",
+          "Energia térmica contida em um corpo."],
+    answer:1,
+    why:"Calor é energia <b>em trânsito</b>. A energia associada à agitação das partículas contida no corpo é a energia interna." },
+
+  { q:"A radiação térmica difere da condução e da convecção porque:",
+    opts:["Requer um meio material para ocorrer.",
+          "É sempre mais eficiente em sólidos.",
+          "É exclusiva de corpos líquidos.",
+          "Não requer meio material para se propagar."],
+    answer:3,
+    why:"A radiação se propaga por ondas eletromagnéticas — é assim que o calor do Sol chega à Terra pelo vácuo." },
+
+  { q:"Um ser humano com hipertermia pode chegar a 40 °C. Qual das temperaturas a seguir é equivalente a essa?",
+    opts:["40 °F","104 °F","243 °F","72 °F"],
+    answer:1,
+    why:"θF = 1,8 × 40 + 32 = <b>104 °F</b>." },
+
+  { q:"Transforme −60 °C em Fahrenheit:",
+    opts:["−108 °F","−76 °F","−28 °F","−51 °F"],
+    answer:1,
+    why:"θF = 1,8 × (−60) + 32 = −108 + 32 = <b>−76 °F</b>." },
+
+  { q:"Qual escala termométrica é a adotada pelo Sistema Internacional de Unidades (SI) e padrão nos laboratórios de pesquisa?",
+    opts:["Celsius","Kelvin","Fahrenheit"],
+    answer:1,
+    why:"O kelvin (K) é a unidade de base do SI para temperatura — e não se diz “graus kelvin”, apenas kelvins!" },
+
+  { q:"O que acontece com as partículas de um corpo quando sua temperatura aumenta?",
+    opts:["As partículas se movem mais lentamente.",
+          "As partículas se mantêm em movimento constante.",
+          "As partículas se movem mais rapidamente."],
+    answer:2,
+    why:"Maior temperatura corresponde a maior agitação (energia cinética média) das partículas." },
+
+  { q:"Uma temperatura extremamente perigosa para o corpo humano, pois pode causar lesões irreversíveis, é 42 °C. Quanto vale esse valor na escala Fahrenheit?",
+    opts:["105,2 °F","98,9 °F","122,3 °F","107,6 °F"],
+    answer:3,
+    why:"θF = 1,8 × 42 + 32 = 75,6 + 32 = <b>107,6 °F</b>." },
+
+  { q:"Quanto vale o zero absoluto na escala Celsius?",
+    opts:["−542 °C","−137 °C","−287 °C","−273 °C"],
+    answer:3,
+    why:"O zero absoluto vale −273,15 °C (0 K): o estado de energia mínima do sistema." },
+
+  { q:"Em qual das situações a propagação de calor ocorre por condução?",
+    opts:["Quando um líquido é aquecido e as correntes de convecção se formam.",
+          "Quando a temperatura do ar se eleva, aquecendo o ambiente.",
+          "Quando a energia térmica é transferida sem movimento do meio.",
+          "Quando o calor é transferido através de ondas eletromagnéticas."],
+    answer:2,
+    why:"Na condução, a energia passa de partícula a partícula, sem transporte de matéria — típico dos sólidos." },
+
+  { q:"O ponto de fusão da água é 0 °C. Isso significa que a água:",
+    opts:["Está congelando.",
+          "Está mudando de sólido para líquido a 0 °C.",
+          "Está em seu estado sólido a 0 °C.",
+          "Está começando a se transformar em vapor."],
+    answer:1,
+    why:"Fusão é a passagem do sólido para o líquido; sob pressão normal, para a água, ela ocorre a 0 °C." },
+
+  { q:"Qual das opções abaixo é uma característica da escala Kelvin?",
+    opts:["Seu ponto de congelamento da água é 0 K.",
+          "Não possui valores negativos.",
+          "Sua unidade de medida é o Fahrenheit.",
+          "Seu ponto de ebulição da água é 100 K."],
+    answer:1,
+    why:"A escala Kelvin parte do zero absoluto: por isso é uma escala absoluta, sem valores negativos." },
+
+  { q:"O que acontece com as moléculas de uma substância quando esta é aquecida?",
+    opts:["Ficam mais agitadas e afastadas umas das outras.",
+          "Ficam mais agitadas e unidas umas das outras.",
+          "Ficam mais lentas e afastadas umas das outras.",
+          "Ficam mais lentas e unidas umas das outras."],
+    answer:0,
+    why:"O aquecimento aumenta a agitação e, em geral, dilata a substância — as moléculas se afastam." },
+
+  { q:"Em quais dos princípios abaixo se baseia o funcionamento dos termômetros?",
+    opts:["Equilíbrio térmico e dilatação dos corpos.",
+          "Equilíbrio térmico e sensação térmica.",
+          "Sensação térmica e dilatação dos corpos.",
+          "Temperatura e sensação térmica."],
+    answer:0,
+    why:"O termômetro entra em equilíbrio térmico com o corpo e usa uma propriedade termométrica (como a dilatação do líquido) para indicar a temperatura." },
+
+  { q:"Qual é o processo de transferência de calor que ocorre por meio de movimentos de fluidos?",
+    opts:["Condução","Convecção","Irradiação","Energia térmica"],
+    answer:1,
+    why:"Na convecção, o próprio fluido se move, transportando energia — como o ar quente que sobe." },
+
+  { q:"VERDADEIRO ou FALSO: Dois corpos a temperaturas diferentes, postos em contato, trocam calor até atingirem a mesma temperatura. Esse estado final é chamado de equilíbrio térmico.",
+    opts:["VERDADEIRO","FALSO"],
+    answer:0,
+    why:"O equilíbrio térmico é o estado final em que as temperaturas se igualam e as trocas líquidas de calor cessam." }
+];
+
+/* ===================== ESTADO DO JOGO ===================== */
+const TEAM_COLORS=["#FF4E3A","#3BB3FF","#FFB020","#39D98A","#C084FC","#F472B6","#22D3EE","#A3E635"];
+const POINTS = 10;
+let teams=[], current=0, timeLeft=0, timerId=null, revealed=false, muted=false, timePerQ=30;
+
+/* ===================== SONS (WebAudio, sem arquivos) ===================== */
+let actx=null;
+function ac(){ if(!actx){ try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } return actx; }
+function tone(f,dur,type="sine",vol=0.12,when=0){
+  const c=ac(); if(!c||muted) return;
+  const o=c.createOscillator(), g=c.createGain();
+  o.type=type; o.frequency.value=f;
+  g.gain.setValueAtTime(vol,c.currentTime+when);
+  g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+when+dur);
+  o.connect(g).connect(c.destination);
+  o.start(c.currentTime+when); o.stop(c.currentTime+when+dur+0.05);
+}
+const sTick =()=>tone(880,0.05,"square",0.05);
+const sGood =()=>{[523,659,784,1047].forEach((f,i)=>tone(f,0.22,"triangle",0.12,i*0.09));};
+const sAward=()=>tone(1319,0.12,"triangle",0.12);
+const sEnd  =()=>{[392,523,659,784,1047].forEach((f,i)=>tone(f,0.3,"triangle",0.12,i*0.12));};
+
+/* ===================== TELA DE CONFIGURAÇÃO ===================== */
+const $=id=>document.getElementById(id);
+function renderChips(){
+  $("chiplist").innerHTML = teams.map((t,i)=>
+    `<span class="chip"><i style="background:${t.color}"></i>${t.name}
+      <button aria-label="Remover ${t.name}" onclick="removeTeam(${i})">×</button></span>`).join("");
+  $("startBtn").disabled = teams.length<2;
+}
+function addTeam(){
+  const inp=$("teamName"), name=inp.value.trim();
+  if(!name || teams.length>=8) return;
+  if(teams.some(t=>t.name.toLowerCase()===name.toLowerCase())){ inp.select(); return; }
+  teams.push({name, color:TEAM_COLORS[teams.length%TEAM_COLORS.length], score:0});
+  inp.value=""; inp.focus(); renderChips();
+}
+window.removeTeam=i=>{ teams.splice(i,1); teams.forEach((t,k)=>t.color=TEAM_COLORS[k%TEAM_COLORS.length]); renderChips(); };
+$("addTeam").onclick=addTeam;
+$("teamName").addEventListener("keydown",e=>{ if(e.key==="Enter") addTeam(); });
+$("muteBtn").onclick=()=>{
+  muted=!muted;
+  $("muteBtn").textContent = muted ? "🔇 Som desligado" : "🔊 Som ligado";
+  $("muteBtn").setAttribute("aria-pressed",muted);
+};
+$("startBtn").onclick=()=>{ timePerQ=parseInt($("qtime").value,10); ac(); startGame(); };
+
+/* ===================== JOGO ===================== */
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active")); $(id).classList.add("active"); }
+function startGame(){
+  teams.forEach(t=>t.score=0); current=0;
+  $("qTotal").textContent=QUESTIONS.length;
+  renderBoard(); show("game"); loadQuestion();
+}
+function maxScale(){ return QUESTIONS.length*POINTS; }
+function renderBoard(){
+  $("therms").innerHTML = teams.map((t,i)=>`
+    <div class="tm">
+      <div class="score" id="sc${i}">${t.score}</div>
+      <div class="tube"><div class="fill" id="fill${i}" style="height:${4+ (t.score/maxScale())*160}px"></div></div>
+      <div class="bulb" style="background:${t.color}"></div>
+      <div class="name">${t.name}</div>
+    </div>`).join("");
+}
+function updateBoard(){
+  teams.forEach((t,i)=>{
+    $("sc"+i).textContent=t.score;
+    $("fill"+i).style.height = (4 + (t.score/maxScale())*160) + "px";
+  });
+}
+function loadQuestion(){
+  revealed=false;
+  const Q=QUESTIONS[current];
+  $("qNum").textContent=current+1;
+  $("qText").textContent=Q.q;
+  $("optBox").innerHTML=Q.opts.map((o,i)=>`
+    <button class="opt" data-i="${i}">
+      <span class="letter">${Q.opts.length===2 ? (i===0?"V":"F") : "ABCD"[i]}</span><span>${o}</span>
+    </button>`).join("");
+  $("explainBox").style.display="none";
+  $("awardPanel").style.display="none";
+  $("revealBtn").style.display="inline-block";
+  $("nextBtn").style.display="none";
+  $("nextBtn").textContent = current===QUESTIONS.length-1 ? "Ver resultado final 🏆" : "Próxima questão →";
+  startTimer();
+}
+function startTimer(){
+  clearInterval(timerId);
+  timeLeft=timePerQ; drawTimer();
+  timerId=setInterval(()=>{
+    timeLeft--;
+    if(timeLeft<=5 && timeLeft>0) sTick();
+    drawTimer();
+    if(timeLeft<=0){ clearInterval(timerId); reveal(); }
+  },1000);
+}
+function drawTimer(){
+  const pct=Math.max(0,timeLeft/timePerQ)*100;
+  const hot = timeLeft<=5;
+  $("timerRing").style.background=`conic-gradient(${hot?"var(--hot)":"var(--cold)"} ${pct}%, var(--panel-2) 0)`;
+  $("timerRing").classList.toggle("hurry",hot);
+  $("timerText").textContent=Math.max(0,timeLeft);
+}
+function reveal(){
+  if(revealed) return;
+  revealed=true; clearInterval(timerId);
+  const Q=QUESTIONS[current];
+  document.querySelectorAll(".opt").forEach(b=>{
+    const i=+b.dataset.i;
+    b.classList.add(i===Q.answer ? "correct" : "faded");
+    b.disabled=true;
+  });
+  $("explainBox").innerHTML="💡 "+Q.why;
+  $("explainBox").style.display="block";
+  $("awardList").innerHTML=teams.map((t,i)=>`
+    <button class="award" data-i="${i}"><i style="background:${t.color}"></i>${t.name}</button>`).join("");
+  document.querySelectorAll(".award").forEach(b=>{
+    b.onclick=()=>{
+      const i=+b.dataset.i, on=b.classList.toggle("on");
+      teams[i].score += on ? POINTS : -POINTS;
+      if(on) sAward();
+      updateBoard();
+    };
+  });
+  $("awardPanel").style.display="flex";
+  $("revealBtn").style.display="none";
+  $("nextBtn").style.display="inline-block";
+  sGood();
+}
+$("revealBtn").onclick=reveal;
+$("nextBtn").onclick=()=>{
+  current++;
+  if(current<QUESTIONS.length) loadQuestion(); else finish();
+};
+
+/* ===================== PÓDIO ===================== */
+function finish(){
+  show("final"); sEnd();
+  const rank=[...teams].sort((a,b)=>b.score-a.score);
+  const top=rank.slice(0,3), order=[1,0,2].filter(i=>top[i]);
+  const H=[170,240,120], medal=["🥇","🥈","🥉"];
+  $("finalTitle").innerHTML = `🏆 Equipe <span style="color:${top[0].color}">${top[0].name}</span> venceu!`;
+  $("podium").innerHTML=order.map(i=>{
+    const t=top[i], h=H[i], max=Math.max(rank[0].score,1);
+    return `<div class="pod">
+      <div class="medal">${medal[i]}</div>
+      <div class="pscore">${t.score} pts</div>
+      <div class="tube" style="height:${h}px">
+        <div class="fill" data-h="${6+(t.score/ (maxScale())) * (h-12)}"></div>
+      </div>
+      <div class="bulb" style="background:${t.color}">${i+1}º</div>
+      <div class="pname">${t.name}</div>
+    </div>`;
+  }).join("");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.querySelectorAll("#podium .fill").forEach(f=>f.style.height=f.dataset.h+"px");
+  }));
+  $("fullRank").innerHTML = rank.length>3
+    ? "Classificação completa: " + rank.map((t,i)=>`${i+1}º ${t.name} (${t.score})`).join(" · ")
+    : "";
+}
+$("againBtn").onclick=()=>{ show("setup"); renderChips(); };
+</script>
+</body>
+</html>
