@@ -149,6 +149,12 @@
       </select>
       <button class="mute" id="muteBtn" aria-pressed="false">🔊 Som ligado</button>
     </div>
+    <div class="opts-line">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+        <input type="checkbox" id="rodizio" style="width:18px;height:18px;accent-color:var(--warm)">
+        Modo rodízio: ordem sorteada, uma questão por equipe (como na aplicação original)
+      </label>
+    </div>
   </div>
   <button class="btn-primary" id="startBtn" disabled>Iniciar o jogo</button>
 </section>
@@ -157,6 +163,7 @@
 <section class="screen" id="game">
   <div class="topbar">
     <div class="qtag">Questão <b id="qNum">1</b> / <span id="qTotal">15</span></div>
+    <div class="qtag" id="turnTag" style="display:none">🎲 Vez da equipe: <b id="turnName"></b></div>
     <div class="timer" id="timerRing"><span id="timerText">30</span></div>
   </div>
   <div class="main">
@@ -297,7 +304,7 @@ const QUESTIONS = [
 /* ===================== ESTADO DO JOGO ===================== */
 const TEAM_COLORS=["#FF4E3A","#3BB3FF","#FFB020","#39D98A","#C084FC","#F472B6","#22D3EE","#A3E635"];
 const POINTS = 10;
-let teams=[], current=0, timeLeft=0, timerId=null, revealed=false, muted=false, timePerQ=30;
+let teams=[], current=0, timeLeft=0, timerId=null, revealed=false, muted=false, timePerQ=30, rodizio=false, order=[];
 
 /* ===================== SONS (WebAudio, sem arquivos) ===================== */
 let actx=null;
@@ -339,12 +346,14 @@ $("muteBtn").onclick=()=>{
   $("muteBtn").textContent = muted ? "🔇 Som desligado" : "🔊 Som ligado";
   $("muteBtn").setAttribute("aria-pressed",muted);
 };
-$("startBtn").onclick=()=>{ timePerQ=parseInt($("qtime").value,10); ac(); startGame(); };
+$("startBtn").onclick=()=>{ timePerQ=parseInt($("qtime").value,10); rodizio=$("rodizio").checked; ac(); startGame(); };
 
 /* ===================== JOGO ===================== */
 function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active")); $(id).classList.add("active"); }
 function startGame(){
   teams.forEach(t=>t.score=0); current=0;
+  order=[...QUESTIONS.keys()];
+  if(rodizio){ for(let i=order.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [order[i],order[j]]=[order[j],order[i]]; } }
   $("qTotal").textContent=QUESTIONS.length;
   renderBoard(); show("game"); loadQuestion();
 }
@@ -366,7 +375,13 @@ function updateBoard(){
 }
 function loadQuestion(){
   revealed=false;
-  const Q=QUESTIONS[current];
+  const Q=QUESTIONS[order[current]];
+  if(rodizio){
+    const t=teams[current % teams.length];
+    $("turnTag").style.display="block";
+    $("turnName").textContent=t.name;
+    $("turnName").style.color=t.color;
+  } else { $("turnTag").style.display="none"; }
   $("qNum").textContent=current+1;
   $("qText").textContent=Q.q;
   $("optBox").innerHTML=Q.opts.map((o,i)=>`
@@ -400,7 +415,7 @@ function drawTimer(){
 function reveal(){
   if(revealed) return;
   revealed=true; clearInterval(timerId);
-  const Q=QUESTIONS[current];
+  const Q=QUESTIONS[order[current]];
   document.querySelectorAll(".opt").forEach(b=>{
     const i=+b.dataset.i;
     b.classList.add(i===Q.answer ? "correct" : "faded");
